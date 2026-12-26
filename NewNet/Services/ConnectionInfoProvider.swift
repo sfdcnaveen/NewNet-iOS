@@ -37,9 +37,7 @@ public final class ConnectionInfoProvider {
             let isExpensive = path.isExpensive
             let isConstrained = path.isConstrained
             let interfaceName = path.availableInterfaces.first?.name ?? "—"
-            let isVPN = path.availableInterfaces.contains { iface in
-                iface.name.hasPrefix("utun") || iface.name.hasPrefix("ipsec") || iface.name.hasPrefix("ppp")
-            }
+            let isVPN = Self.isScopedVPNActive()
 
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -49,7 +47,7 @@ public final class ConnectionInfoProvider {
                 updated.isConnected = isConnected
                 updated.isExpensive = isExpensive
                 updated.isConstrained = isConstrained
-                updated.isVPNActive = isVPN || local.hasTunnelInterface
+                updated.isVPNActive = isVPN
                 updated.interfaceName = interfaceName
                 updated.localIPv4 = local.ipv4
                 updated.localCIDR = local.cidr
@@ -86,7 +84,7 @@ public final class ConnectionInfoProvider {
         updated.localIPv4 = local.ipv4
         updated.localCIDR = local.cidr
         updated.localIPv6 = local.ipv6
-        updated.isVPNActive = updated.isVPNActive || local.hasTunnelInterface
+        updated.isVPNActive = Self.isScopedVPNActive()
         updated.updatedAt = Date()
 
         guard snapshot.isConnected else {
@@ -136,6 +134,23 @@ public final class ConnectionInfoProvider {
     }
 
     // MARK: - Network Helpers
+
+    /// Checks CFNetwork scoped proxy keys for an actual active VPN tunnel interface
+    /// (avoiding false positives from iOS system utun interfaces used by Private Relay, Push, or 5G CLAT).
+    nonisolated static func isScopedVPNActive() -> Bool {
+        guard let settings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String: Any],
+              let scoped = settings["__SCOPED__"] as? [String: Any] else {
+            return false
+        }
+        let vpnPrefixes = ["tap", "tun", "ppp", "ipsec", "ipsec0", "utun"]
+        for key in scoped.keys {
+            let lower = key.lowercased()
+            if vpnPrefixes.contains(where: { lower.hasPrefix($0) }) {
+                return true
+            }
+        }
+        return false
+    }
 
     nonisolated private static func resolveTransport(from path: NWPath) -> NetworkTransport {
         guard path.status == .satisfied else { return .offline }

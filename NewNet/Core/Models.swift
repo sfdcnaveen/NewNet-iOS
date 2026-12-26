@@ -125,6 +125,20 @@ public struct SpeedTestResult: Identifiable, Codable, Sendable, Equatable {
         )
     }
 
+    /// Clean short server label (e.g. "MAA", "SJC") for UI without exposing provider brand names.
+    public var serverCodeLabel: String? {
+        if let start = serverDescription.firstIndex(of: "("),
+           let end = serverDescription.firstIndex(of: ")"),
+           start < end {
+            let inside = serverDescription[serverDescription.index(after: start)..<end]
+                .trimmingCharacters(in: .whitespaces)
+            if !inside.isEmpty && inside.lowercased() != "fallback" {
+                return inside
+            }
+        }
+        return nil
+    }
+
     public var shareSummary: String {
         let down = SpeedFormatter.mbpsString(downloadMegabitsPerSecond)
         let up = SpeedFormatter.mbpsString(uploadMegabitsPerSecond)
@@ -304,7 +318,7 @@ public struct DataUsageCycle: Codable, Sendable, Equatable {
 
     public init(
         cycleStartDay: Int = 1,
-        monthlyCapBytes: Int64 = 50 * 1_073_741_824, // 50 GiB
+        monthlyCapBytes: Int64 = 50 * 1_000_000_000, // 50 GB
         manualOffsetBytes: Int64 = 0,
         wifiCycleBytes: Int64 = 0,
         cellularCycleBytes: Int64 = 0,
@@ -313,7 +327,7 @@ public struct DataUsageCycle: Codable, Sendable, Equatable {
         currentPeriodKey: String = ""
     ) {
         self.cycleStartDay = min(max(cycleStartDay, 1), 28)
-        self.monthlyCapBytes = max(monthlyCapBytes, 1_073_741_824)
+        self.monthlyCapBytes = max(monthlyCapBytes, 1_000_000_000)
         self.manualOffsetBytes = max(manualOffsetBytes, 0)
         self.wifiCycleBytes = max(wifiCycleBytes, 0)
         self.cellularCycleBytes = max(cellularCycleBytes, 0)
@@ -857,7 +871,7 @@ public enum AppAppearance: String, CaseIterable, Identifiable, Codable, Sendable
 }
 
 public enum AccentTheme: String, CaseIterable, Identifiable, Codable, Sendable {
-    case ocean = "Ocean"
+    case red = "Red"
     case emerald = "Emerald"
     case amber = "Amber"
     case indigo = "Indigo"
@@ -872,6 +886,11 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var dataCycle: DataUsageCycle
     public var keepAwakeActive: Bool
     public var keepAwakeLabel: String
+    public var lastLiveDownBps: Double
+    public var lastLiveUpBps: Double
+    public var lastLiveUpdatedAt: Date?
+    public var isWidgetSpeedTestRunning: Bool
+    public var widgetSpeedTestError: String?
     public var updatedAt: Date
 
     public init(
@@ -880,6 +899,11 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         dataCycle: DataUsageCycle = DataUsageCycle(),
         keepAwakeActive: Bool = false,
         keepAwakeLabel: String = "Off",
+        lastLiveDownBps: Double = 0,
+        lastLiveUpBps: Double = 0,
+        lastLiveUpdatedAt: Date? = nil,
+        isWidgetSpeedTestRunning: Bool = false,
+        widgetSpeedTestError: String? = nil,
         updatedAt: Date = Date()
     ) {
         self.connection = connection
@@ -887,6 +911,26 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         self.dataCycle = dataCycle
         self.keepAwakeActive = keepAwakeActive
         self.keepAwakeLabel = keepAwakeLabel
+        self.lastLiveDownBps = lastLiveDownBps
+        self.lastLiveUpBps = lastLiveUpBps
+        self.lastLiveUpdatedAt = lastLiveUpdatedAt
+        self.isWidgetSpeedTestRunning = isWidgetSpeedTestRunning
+        self.widgetSpeedTestError = widgetSpeedTestError
         self.updatedAt = updatedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        connection = try container.decodeIfPresent(ConnectionSnapshot.self, forKey: .connection) ?? ConnectionSnapshot()
+        lastSpeedTest = try container.decodeIfPresent(SpeedTestResult.self, forKey: .lastSpeedTest)
+        dataCycle = try container.decodeIfPresent(DataUsageCycle.self, forKey: .dataCycle) ?? DataUsageCycle()
+        keepAwakeActive = try container.decodeIfPresent(Bool.self, forKey: .keepAwakeActive) ?? false
+        keepAwakeLabel = try container.decodeIfPresent(String.self, forKey: .keepAwakeLabel) ?? "Off"
+        lastLiveDownBps = try container.decodeIfPresent(Double.self, forKey: .lastLiveDownBps) ?? 0
+        lastLiveUpBps = try container.decodeIfPresent(Double.self, forKey: .lastLiveUpBps) ?? 0
+        lastLiveUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .lastLiveUpdatedAt)
+        isWidgetSpeedTestRunning = try container.decodeIfPresent(Bool.self, forKey: .isWidgetSpeedTestRunning) ?? false
+        widgetSpeedTestError = try container.decodeIfPresent(String.self, forKey: .widgetSpeedTestError)
+        updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
     }
 }
