@@ -112,6 +112,10 @@ public enum LatencyFormatter {
     }
 
     public static func relativeTime(_ date: Date) -> String {
+        let elapsed = Date().timeIntervalSince(date)
+        if abs(elapsed) < 5 {
+            return "Just now"
+        }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: date, relativeTo: Date())

@@ -241,6 +241,8 @@ public struct DnsClient: Sendable {
         }
         text = text.trimmingCharacters(in: CharacterSet(charactersIn: "."))
         guard !text.isEmpty, text.count <= 253, text.contains(".") else { return nil }
+        let labels = text.split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.allSatisfy({ !$0.isEmpty && $0.utf8.count <= 63 }) else { return nil }
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-"))
         guard text.unicodeScalars.allSatisfy({ allowed.contains($0) }) else { return nil }
         return text
@@ -253,6 +255,7 @@ public struct DnsClient: Sendable {
         packet.append(contentsOf: [0x00, 0x00, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
         for label in domain.split(separator: ".") {
             let bytes = Array(label.utf8)
+            guard bytes.count <= 63 else { continue }
             packet.append(UInt8(bytes.count))
             packet.append(contentsOf: bytes)
         }

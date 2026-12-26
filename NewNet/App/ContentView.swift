@@ -16,7 +16,14 @@ public struct ContentView: View {
     }
 
     public var body: some View {
-        TabView(selection: $selectedTab) {
+        tabContent
+            .tint(store.accentTheme.color)
+            .preferredColorScheme(store.appearance.colorScheme)
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        let tabs = TabView(selection: $selectedTab) {
             NetworkView()
                 .tabItem {
                     Label("Network", systemImage: "waveform.path.ecg")
@@ -41,7 +48,11 @@ public struct ContentView: View {
                 }
                 .tag(AppTab.settings)
         }
-        .tint(store.accentTheme.color)
-        .preferredColorScheme(store.appearance.colorScheme)
+
+        if #available(iOS 18.0, *) {
+            tabs.tabViewStyle(.sidebarAdaptable)
+        } else {
+            tabs
+        }
     }
 }

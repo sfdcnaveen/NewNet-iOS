@@ -127,6 +127,27 @@ public final class SpeedTestService {
         liveMbps = 0
     }
 
+    public func reset() {
+        activeRunID = UUID()
+        runTask?.cancel()
+        runTask = nil
+        phase = .idle
+        errorMessage = nil
+        progress = 0
+        liveMbps = 0
+        pingMilliseconds = nil
+        jitterMilliseconds = nil
+        loadedDownloadPingMilliseconds = nil
+        loadedUploadPingMilliseconds = nil
+        downloadMegabitsPerSecond = nil
+        uploadMegabitsPerSecond = nil
+        serverCode = nil
+        usedFallback = false
+        downloadSamples = []
+        uploadSamples = []
+        lastResult = nil
+    }
+
     // MARK: - Orchestration
 
     private func executeRun(runID: UUID, connectionType: String) async {

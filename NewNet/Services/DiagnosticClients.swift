@@ -184,6 +184,9 @@ public struct TlsInspectorClient: Sendable {
         let queue = DispatchQueue(label: "com.newnet.ios.tlsinspector")
         let captured = TlsCaptureBox()
 
+        // Clear read-only inspection note: complete(true) is strictly scoped to inspecting
+        // untrusted certificate metadata. No request payload is sent and the connection is
+        // immediately cancelled in `.ready`. Never reuse these NWParameters for app traffic.
         sec_protocol_options_set_verify_block(tlsOptions.securityProtocolOptions, { _, trust, complete in
             let secTrust = sec_trust_copy_ref(trust).takeRetainedValue()
             var cfError: CFError?
@@ -320,8 +323,17 @@ public struct HttpsProbeClient: Sendable {
     public func probe(urlString: String) async throws -> HttpsProbeResult {
         let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw ProbeError.invalidURL }
-        let normalized = trimmed.hasPrefix("https://") ? trimmed : "https://\(trimmed.replacingOccurrences(of: "http://", with: ""))"
-        guard let url = URL(string: normalized) else {
+        let normalized: String
+        if trimmed.lowercased().hasPrefix("https://") {
+            normalized = trimmed
+        } else if trimmed.lowercased().hasPrefix("http://") {
+            normalized = "https://" + trimmed.dropFirst("http://".count)
+        } else {
+            normalized = "https://\(trimmed)"
+        }
+        guard let url = URL(string: normalized),
+              let scheme = url.scheme?.lowercased(), scheme == "https",
+              url.host != nil else {
             throw ProbeError.invalidURL
         }
 
@@ -332,13 +344,26 @@ public struct HttpsProbeClient: Sendable {
         let session = URLSession(configuration: config, delegate: collector, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
 
+        // Use HEAD first to avoid downloading huge response bodies just to inspect headers.
+        // Fall back to a 1-byte Range GET if a server rejects HEAD (405 / 501).
         var request = URLRequest(url: url)
-        request.httpMethod = "GET"
+        request.httpMethod = "HEAD"
         request.cachePolicy = .reloadIgnoringLocalCacheData
 
-        let start = ContinuousClock.now
-        let (_, response) = try await session.data(for: request)
-        let totalMs = TcpPingClient.durationMilliseconds(start.duration(to: .now))
+        var start = ContinuousClock.now
+        var (_, response) = try await session.data(for: request)
+        var totalMs = TcpPingClient.durationMilliseconds(start.duration(to: .now))
+
+        if let initialHTTP = response as? HTTPURLResponse,
+           initialHTTP.statusCode == 405 || initialHTTP.statusCode == 501 {
+            var rangeRequest = URLRequest(url: url)
+            rangeRequest.httpMethod = "GET"
+            rangeRequest.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+            rangeRequest.cachePolicy = .reloadIgnoringLocalCacheData
+            start = ContinuousClock.now
+            (_, response) = try await session.data(for: rangeRequest)
+            totalMs = TcpPingClient.durationMilliseconds(start.duration(to: .now))
+        }
 
         guard let http = response as? HTTPURLResponse else {
             throw ProbeError.nonHTTPResponse
@@ -434,7 +459,9 @@ public struct RdapClient: Sendable {
 
         let isIP = Self.looksLikeIP(trimmed)
         let pathSegment = isIP ? "ip" : "domain"
-        guard let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+        var strictPathChars = CharacterSet.alphanumerics
+        strictPathChars.insert(charactersIn: ".-:")
+        guard let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: strictPathChars),
               let url = URL(string: "https://rdap.org/\(pathSegment)/\(encoded)") else {
             throw RdapError.invalidQuery
         }

@@ -18,6 +18,7 @@ public final class LiveSpeedSampler {
     private var previousCounters: InterfaceCounters?
     private var previousTimestamp: ContinuousClock.Instant?
     private var elapsedSeconds: Double = 0
+    private var tickCount: Int = 0
 
     private struct InterfaceCounters: Sendable {
         let wifiRx: UInt64
@@ -83,6 +84,12 @@ public final class LiveSpeedSampler {
         downloadBytesPerSecond = rxRate
         uploadBytesPerSecond = txRate
         totalBytesPerSecond = rxRate + txRate
+        tickCount += 1
+        store.recordLiveTrafficSnapshot(
+            downBps: rxRate,
+            upBps: txRate,
+            reloadWidgets: tickCount % 15 == 0
+        )
 
         elapsedSeconds += dt
         let totalMbps = (totalBytesPerSecond * 8.0) / 1_000_000.0
@@ -97,22 +104,30 @@ public final class LiveSpeedSampler {
             recentSamples.removeFirst(recentSamples.count - 40)
         }
 
-        // Update reboot-safe cycle accumulator
+        // Update reboot-safe cycle accumulator without dumping entire since-boot counters on first baseline.
         var cycle = store.dataCycle
         let activeKey = DataUsageCycle.periodKey(startDay: cycle.cycleStartDay)
+        let currentWifi = Int64(clamping: current.wifiTotal)
+        let currentCell = Int64(clamping: current.cellTotal)
+
         if cycle.currentPeriodKey != activeKey {
             cycle.currentPeriodKey = activeKey
             cycle.wifiCycleBytes = 0
             cycle.cellularCycleBytes = 0
             cycle.manualOffsetBytes = 0
-            cycle.lastRawWifiBytes = Int64(clamping: current.wifiTotal)
-            cycle.lastRawCellularBytes = Int64(clamping: current.cellTotal)
+            cycle.lastRawWifiBytes = currentWifi
+            cycle.lastRawCellularBytes = currentCell
             store.saveDataCycle(cycle, reloadWidgets: false)
             return
         }
 
-        let currentWifi = Int64(clamping: current.wifiTotal)
-        let currentCell = Int64(clamping: current.cellTotal)
+        // Baseline seeding if counters have never been recorded yet.
+        if cycle.lastRawWifiBytes == 0 && cycle.lastRawCellularBytes == 0 {
+            cycle.lastRawWifiBytes = currentWifi
+            cycle.lastRawCellularBytes = currentCell
+            store.saveDataCycle(cycle, reloadWidgets: false)
+            return
+        }
 
         let wifiDelta = currentWifi >= cycle.lastRawWifiBytes ? currentWifi - cycle.lastRawWifiBytes : currentWifi
         let cellDelta = currentCell >= cycle.lastRawCellularBytes ? currentCell - cycle.lastRawCellularBytes : currentCell

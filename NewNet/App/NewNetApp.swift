@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 @main
 struct NewNetApp: App {
@@ -28,6 +31,14 @@ struct NewNetApp: App {
                 .environment(connectionProvider)
                 .environment(liveSampler)
                 .environment(keepAwake)
+                .tint(store.accentTheme.color)
+                .preferredColorScheme(store.appearance.colorScheme)
+                .onAppear {
+                    applyWindowAppearance(store.appearance)
+                }
+                .onChange(of: store.appearance) { _, newAppearance in
+                    applyWindowAppearance(newAppearance)
+                }
                 .onOpenURL { url in
                     handleDeepLink(url)
                 }
@@ -44,6 +55,17 @@ struct NewNetApp: App {
                     }
                 }
         }
+    }
+
+    private func applyWindowAppearance(_ appearance: AppAppearance) {
+        #if canImport(UIKit)
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                window.overrideUserInterfaceStyle = appearance.userInterfaceStyle
+            }
+        }
+        #endif
     }
 
     private func handleDeepLink(_ url: URL) {

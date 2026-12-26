@@ -36,9 +36,12 @@ public final class SharedStore: @unchecked Sendable {
     public var dataCycle: DataUsageCycle = DataUsageCycle()
     public var connectionSnapshot: ConnectionSnapshot = ConnectionSnapshot()
     public var appearance: AppAppearance = .system
-    public var accentTheme: AccentTheme = .ocean
+    public var accentTheme: AccentTheme = .red
     public var keepAwakeActive: Bool = false
     public var keepAwakeLabel: String = "Off"
+    public var lastLiveDownBps: Double = 0
+    public var lastLiveUpBps: Double = 0
+    public var lastLiveUpdatedAt: Date?
 
     public init(defaults: UserDefaults? = nil) {
         if let defaults {
@@ -216,6 +219,15 @@ public final class SharedStore: @unchecked Sendable {
         writeWidgetSnapshotAndReload()
     }
 
+    public func recordLiveTrafficSnapshot(downBps: Double, upBps: Double, reloadWidgets: Bool = false) {
+        lastLiveDownBps = max(downBps, 0)
+        lastLiveUpBps = max(upBps, 0)
+        lastLiveUpdatedAt = Date()
+        if reloadWidgets {
+            writeWidgetSnapshotAndReload()
+        }
+    }
+
     // MARK: - Widget Snapshot
 
     public func makeWidgetSnapshot() -> WidgetSnapshot {
@@ -225,6 +237,11 @@ public final class SharedStore: @unchecked Sendable {
             dataCycle: dataCycle,
             keepAwakeActive: keepAwakeActive,
             keepAwakeLabel: keepAwakeLabel,
+            lastLiveDownBps: lastLiveDownBps,
+            lastLiveUpBps: lastLiveUpBps,
+            lastLiveUpdatedAt: lastLiveUpdatedAt,
+            isWidgetSpeedTestRunning: false,
+            widgetSpeedTestError: nil,
             updatedAt: Date()
         )
     }
@@ -236,6 +253,51 @@ public final class SharedStore: @unchecked Sendable {
             return snapshot
         }
         return WidgetSnapshot()
+    }
+
+    public static func saveWidgetSnapshot(_ snapshot: WidgetSnapshot) {
+        let store = UserDefaults(suiteName: appGroupID) ?? .standard
+        if let data = try? JSONEncoder().encode(snapshot) {
+            store.set(data, forKey: Keys.widgetSnapshot)
+        }
+    }
+
+    public static func recordWidgetSpeedTest(_ result: SpeedTestResult) {
+        let defaults = UserDefaults(suiteName: appGroupID) ?? .standard
+        let decoder = JSONDecoder()
+        let encoder = JSONEncoder()
+
+        var history: [SpeedTestResult] = []
+        if let data = defaults.data(forKey: Keys.speedTestHistory),
+           let decoded = try? decoder.decode([SpeedTestResult].self, from: data) {
+            history = decoded
+        }
+        history.insert(result, at: 0)
+        if history.count > maxHistoryCount {
+            history = Array(history.prefix(maxHistoryCount))
+        }
+        if let data = try? encoder.encode(history) {
+            defaults.set(data, forKey: Keys.speedTestHistory)
+        }
+
+        var snapshot = loadWidgetSnapshot()
+        snapshot.lastSpeedTest = result
+        snapshot.isWidgetSpeedTestRunning = false
+        snapshot.widgetSpeedTestError = nil
+        snapshot.updatedAt = Date()
+        saveWidgetSnapshot(snapshot)
+    }
+
+    public static func recordWidgetConnection(_ snapshotConnection: ConnectionSnapshot) {
+        let defaults = UserDefaults(suiteName: appGroupID) ?? .standard
+        let encoder = JSONEncoder()
+        if let data = try? encoder.encode(snapshotConnection) {
+            defaults.set(data, forKey: Keys.connectionSnapshot)
+        }
+        var snapshot = loadWidgetSnapshot()
+        snapshot.connection = snapshotConnection
+        snapshot.updatedAt = Date()
+        saveWidgetSnapshot(snapshot)
     }
 
     public func writeWidgetSnapshotAndReload() {
