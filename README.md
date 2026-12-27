@@ -1,40 +1,222 @@
 # NewNet for iOS
 
-A native, privacy-first, **zero-permission** network diagnostics app built with **Swift & SwiftUI** for **iOS 17+**.
+A native, privacy-first, **zero-permission** network diagnostics app for iPhone and iPad, built with Swift and SwiftUI for iOS 17+.
 
-- **Zero invasive permissions:** No Location, no Local Network prompt, no VPN/PacketTunnel, no private APIs, no shell calls.
-- **HTTPS-only:** Strict App Transport Security enabled (no `NSAllowsArbitraryLoads`).
-- **Zero telemetry:** No ads, no analytics, no crash SDKs, no backend server.
-- **Pure Apple frameworks:** SwiftUI, Swift Charts, WidgetKit, AppIntents, Network, Security, Darwin, UIKit.
+![iOS 17.0+](https://img.shields.io/badge/iOS-17.0%2B-000000?logo=apple&logoColor=white)
+![Swift 5.9](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
+![Zero Permissions](https://img.shields.io/badge/Permissions-Zero-34C759)
+![No Telemetry](https://img.shields.io/badge/Telemetry-None-34C759)
+
+---
+
+## Highlights
+
+- **Zero invasive permissions** — no Location, no Local Network prompt, no VPN/PacketTunnel profile, and no background execution modes.
+- **HTTPS-only transport** — strict App Transport Security enabled (no `NSAllowsArbitraryLoads`).
+- **Zero telemetry** — no ads, no analytics, no crash SDKs, and no developer-operated backend server.
+- **Pure Apple frameworks** — built with SwiftUI, Charts, Network, WidgetKit, AppIntents, Security, Observation, Darwin, Foundation, and UIKit.
+- **Universal iOS & iPadOS support** — two-column layout on regular-width screens and a sidebar-adaptable tab view on iOS 18+.
+- **Interactive widget** — Home Screen and Lock Screen **Speed Test** widget powered by `AppIntents` and a shared App Group.
+
+---
+
+## Screenshots
+
+| Tab | Light Mode | Dark Mode |
+| :---: | :---: | :---: |
+| **Network** | <img src="docs/screenshots/network-light.jpg" alt="NewNet Network tab in Light Mode" width="260" /> | <img src="docs/screenshots/network-dark.jpg" alt="NewNet Network tab in Dark Mode" width="260" /> |
+| **DNS** | <img src="docs/screenshots/dns-light.jpg" alt="NewNet DNS tab in Light Mode" width="260" /> | <img src="docs/screenshots/dns-dark.jpg" alt="NewNet DNS tab in Dark Mode" width="260" /> |
+| **Tools (Probe)** | <img src="docs/screenshots/tools-probe-light.jpg" alt="NewNet Tools tab (Probe) in Light Mode" width="260" /> | <img src="docs/screenshots/tools-probe-dark.jpg" alt="NewNet Tools tab (Probe) in Dark Mode" width="260" /> |
+| **Settings** | <img src="docs/screenshots/settings-light.jpg" alt="NewNet Settings tab in Light Mode" width="260" /> | <img src="docs/screenshots/settings-dark.jpg" alt="NewNet Settings tab in Dark Mode" width="260" /> |
+
+<sub>Screenshots show the default <strong>Red</strong> accent theme on iPhone. The <strong>Tools</strong> tab screenshot shows the <strong>Probe</strong> segment; <strong>TLS &amp; Web</strong> and <strong>Lookup</strong> are available from the top segmented control.</sub>
+
+---
 
 ## Features
 
-- **Network tab**
-  - **4-stream Cloudflare HTTPS Speed Test** with idle ping/jitter, concurrent loaded-latency (bufferbloat) grade, Hetzner download fallback, live Swift Charts throughput sparkline, share sheet, and bounded last-20 history.
-  - **Live Foreground Traffic** sampler (`getifaddrs` byte deltas on `en0` / `pdp_ip*`) with reboot-safe Wi-Fi & Cellular cycle counters.
-  - **Connection Card** using `NWPathMonitor`, `getifaddrs` local IPv4/CIDR/IPv6, Cloudflare `/cdn-cgi/trace`, `cp.cloudflare.com/generate_204` captive portal check, copyable IPs, IP history, and network event log.
-  - **Keep Awake** foreground idle-timer presets (`15m`, `30m`, `1h`, `2h`, `Always`) with live countdown.
-- **DNS tab**
-  - **DoH Benchmark** (RFC 8484 wire format) across Cloudflare, Google, Quad9, OpenDNS, and AdGuard.
-  - **JSON Record Lookup** (`A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, `SOA`) with DNSSEC `AD` badge.
-  - **Hijack & Filtering Check** comparing system `getaddrinfo` vs Cloudflare DoH.
-- **Tools tab**
-  - **TCP 443 & HTTPS TTFB Probe** with min/avg/max/jitter/loss tiles.
-  - **TLS Inspector** (`NWConnection` + `SecTrust`) showing protocol version, cipher suite, trust status, and certificate chain.
-  - **HTTPS Probe** (status, TTFB, protocol, redirects, key headers) + **Saved Endpoints**.
-  - **RDAP WHOIS** (`https://rdap.org`) and **100% offline IPv4/CIDR Subnet Calculator**.
-- **Settings tab**
-  - Appearance (`System`, `Dark`, `Light`) & Accent themes (`Ocean`, `Emerald`, `Amber`, `Indigo`, `System`).
-  - Data cycle start day, monthly cap, and manual carrier offset.
-  - History clearing, privacy summary, and Privacy Policy link.
-- **Widgets (`NewNetWidgets`)**
-  - Connection widget (Small, Medium, Lock Screen circular/rectangular/inline) with AppIntent refresh.
-  - Speed Test widget (Small, Medium) with `newnet://speedtest` deep link.
-  - Data Cycle & Keep Awake widget (Small, Medium).
+### Network Tab
+- **Speed Test** — 4-stream Cloudflare HTTPS engine (`25 MB` download chunks, adaptive `512 KB`–`4 MB` random upload payload, `8.5 s` per phase, `1.5 s` ramp-up, `250 ms` sampling) with a Hetzner download fallback (`100 MB`).
+  - Measures idle ping and jitter (`1` warmup + `6` probes via `server-timing` RTT) plus concurrent loaded-latency (bufferbloat) probes every `900 ms`, graded `A+` through `F` with an info popover.
+  - Displays a semicircular arc gauge, Swift Charts throughput sparkline, Download/Upload/Ping/Jitter tiles (including loaded ping and edge colo code), and Cancel/Reset controls.
+  - **Share Story Sheet** — exports a `9:16` editorial summary card (`1080×1920` `@3x` PNG via `ImageRenderer`).
+- **Live Traffic** — foreground-only `getifaddrs` byte-delta sampler tracking Wi-Fi (`en0`) and Cellular (`pdp_ip*`) interfaces with an on/off toggle, live Download/Upload rates, and a 40-sample Swift Charts line trend.
+- **Connection Card** — detects transport (`Wi-Fi`, `Cellular`, `Ethernet`, `Offline`, `Other`) via `NWPathMonitor`, flags scoped VPN interfaces via `CFNetworkCopySystemProxySettings`, shows Low Data/Metered/Standard status, lists local IPv4/CIDR and IPv6 addresses, and fetches public IP, colo, country code, and TLS/HTTP protocol from Cloudflare `/cdn-cgi/trace`. Supports tap-to-copy for Public IP, Local IPv4, and Local IPv6, plus pull-to-refresh and manual refresh.
+- **Adaptive Layout** — uses a paired two-column layout on regular width (iPad) and `.tabViewStyle(.sidebarAdaptable)` on iOS 18+.
 
-## Option A: Generate Xcode Project with XcodeGen (Recommended)
+### DNS Tab
+- **DoH Benchmark** — RFC 8484 wire-format `GET` (`application/dns-message`) benchmark running `1` warmup + `3` probes (median RTT) across 5 resolvers, with a per-resolver copy menu (IP, Hostname, or DoH URL) and Clear button:
 
-On your Mac:
+  | Resolver | Hostname | IP | DoH Endpoint |
+  | --- | --- | --- | --- |
+  | **Cloudflare** | `cloudflare-dns.com` | `1.1.1.1` | `https://cloudflare-dns.com/dns-query` |
+  | **Google** | `dns.google` | `8.8.8.8` | `https://dns.google/dns-query` |
+  | **Quad9** | `dns.quad9.net` | `9.9.9.9` | `https://dns.quad9.net/dns-query` |
+  | **OpenDNS** | `doh.opendns.com` | `208.67.222.222` | `https://doh.opendns.com/dns-query` |
+  | **AdGuard** | `dns.adguard-dns.com` | `94.140.14.14` | `https://dns.adguard-dns.com/dns-query` |
+
+- **Record Lookup** — JSON DoH queries via Cloudflare (`https://cloudflare-dns.com/dns-query`) or Google (`https://dns.google/resolve`) for `A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, and `SOA` records. Shows DNSSEC `AD` status, latency, TTL, and `RCODE` when no answers are returned.
+- **Hijack & Filtering Check** — compares system DNS (`getaddrinfo`) against Cloudflare DoH `A` lookup and reports `Clean`, `Different IPs`, `Filtered / Intercepted`, or `Unavailable`.
+
+### Tools Tab
+Organized into three segmented views: **Probe**, **TLS & Web**, and **Lookup**.
+
+- **TCP / HTTPS Probe** (`Probe`) — sends `6` samples (`350 ms` spacing, `5 s` timeout) using either `TCP 443` connect latency (`NWConnection`) or `HTTPS TTFB` (`HEAD`). Displays Average, Min/Max, Jitter, and Loss % tiles alongside the per-sample breakdown.
+- **TLS Inspector** (`TLS & Web`) — read-only metadata inspection using `NWConnection` + `SecTrustEvaluateWithError` (`7 s` timeout; cancels on `.ready` without sending an application payload). Shows subject, Trusted/Untrusted status, TLS version (`TLS 1.3`/`1.2`/`1.1`/`1.0`), handshake time, hex cipher suite, chain depth, and certificate chain summaries.
+- **HTTPS Probe** (`TLS & Web`) — HTTPS-only (`http://` inputs are upgraded to `https://`). Sends `HEAD` with a `Range: bytes=0-0` `GET` fallback on `405`/`501`, follows up to `10` redirects, and reports status code, TTFB, HTTP protocol, redirect count, and key response headers (`server`, `content-type`, `content-length`, `cache-control`, `strict-transport-security`, `alt-svc`, `cf-ray`, `x-cache`).
+- **RDAP WHOIS** (`Lookup`) — queries `https://rdap.org` for domain or IP registration metadata: type, name/handle, registrar, country, nameservers, and up to `4` events.
+- **Subnet Calculator** (`Lookup`) — 100% offline IPv4/CIDR calculator (`/0`–`/32`, defaults to `/24` when omitted) displaying Network, Broadcast, Mask, Prefix, Usable Hosts, Total Addresses, First/Last Usable, Class, and Private/Public classification.
+
+### Settings Tab
+- **Appearance** — Theme (`System`, `Dark`, `Light`) and Accent Color (`Red`, `Emerald`, `Amber`, `Indigo`, `System`).
+- **Privacy** — summary of the zero-permission, HTTPS-only architecture with a link to [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
+- **About** — app name, on-device App Group storage, external endpoints, and core frameworks.
+
+### Widgets (`NewNetWidgets`)
+- **Speed Test** (`SpeedTestWidget`) — registered in `NewNetWidgetsBundle.swift` with support for `.systemSmall`, `.systemMedium`, `.accessoryCircular`, `.accessoryRectangular`, and `.accessoryInline`.
+- **Interactive Refresh** — `RunSpeedTestIntent` (`AppIntent`, `openAppWhenRun = false`) runs a quick speed test directly inside the widget extension against `https://speed.cloudflare.com` (`1` warmup + `3` pings, 2-stream `3 s` download with `15 MB` chunks, `1.5 MB` upload), persists the snapshot to the shared App Group (`group.com.newnet.ios`), and reloads the widget timeline.
+- Tapping the widget opens `newnet://network`.
+
+### Deep Links (`newnet://`)
+The app registers the `newnet://` URL scheme (`com.newnet.ios.deeplink`):
+
+| URL | Action |
+| --- | --- |
+| `newnet://network` | Open the **Network** tab |
+| `newnet://speedtest` | Open the **Network** tab and start a speed test |
+| `newnet://keepawake` | Open the **Network** tab and toggle the 30-minute foreground idle timer (`KeepAwakeManager`) |
+| `newnet://dns` | Open the **DNS** tab |
+| `newnet://tools` | Open the **Tools** tab |
+| `newnet://settings` | Open the **Settings** tab |
+
+> **Implementation Scope Note:** Several underlying models and services exist in the codebase without dedicated UI screens yet (for example, up to `20` speed test results are saved in `SharedStore` without a history list view, reboot-safe cycle counters are updated internally without a data-cycle UI, `ConnectionInfoProvider` includes captive portal probing that is not invoked by the UI, and `KeepAwakeManager` is only accessible via `newnet://keepawake`).
+
+---
+
+## Privacy & Endpoints
+
+See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for the full policy document.
+
+- **No invasive `Info.plist` keys** — `NSAllowsArbitraryLoads`, `NSLocationWhenInUseUsageDescription`, `NSLocalNetworkUsageDescription`, and `UIBackgroundModes` are all absent.
+- **Export compliance** — `ITSAppUsesNonExemptEncryption = false`.
+- **Minimal entitlements** — both targets declare only `com.apple.security.application-groups` (`group.com.newnet.ios`, falling back to `UserDefaults.standard` when unavailable).
+- **Privacy manifests** — both [NewNet/Resources/PrivacyInfo.xcprivacy](NewNet/Resources/PrivacyInfo.xcprivacy) and [NewNetWidgets/PrivacyInfo.xcprivacy](NewNetWidgets/PrivacyInfo.xcprivacy) set `NSPrivacyTracking = false`, report no collected data types, and declare `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`.
+
+### External Endpoints Used by Active UI Flows
+
+| Feature | Endpoint(s) |
+| --- | --- |
+| **Speed Test (app & widget)** | `https://speed.cloudflare.com/__down`, `https://speed.cloudflare.com/__up` |
+| **Speed Test (download fallback)** | `https://ash-speed.hetzner.com/100MB.bin` |
+| **Connection Info** | `https://speed.cloudflare.com/cdn-cgi/trace` |
+| **DoH Benchmark & Lookup** | `https://cloudflare-dns.com/dns-query`, `https://dns.google/dns-query`, `https://dns.google/resolve`, `https://dns.quad9.net/dns-query`, `https://doh.opendns.com/dns-query`, `https://dns.adguard-dns.com/dns-query` |
+| **RDAP WHOIS** | `https://rdap.org/domain/...`, `https://rdap.org/ip/...` |
+| **TCP / TLS / HTTPS Tools** | User-entered hostnames or URLs only |
+
+---
+
+## Appearance & Customization
+
+- **Theme** — `System` (follows iOS Light/Dark Mode automatically), `Dark`, or `Light`.
+- **Accent Color** — `Red` (default), `Emerald`, `Amber`, `Indigo`, or `System` (currently maps to system red in [NewNet/Views/Theme.swift](NewNet/Views/Theme.swift)).
+- **App Icons** — includes Light, Dark, and Tinted icon assets in `NewNet/Assets.xcassets/AppIcon.appiconset/`.
+
+---
+
+## Tech Stack & Architecture
+
+### Targets
+
+| Target | Type | Device Family | Details |
+| --- | --- | --- | --- |
+| `NewNet` | iOS App | iPhone & iPad (`1,2`) | Mac Catalyst disabled; embeds `NewNetWidgets` |
+| `NewNetWidgets` | WidgetKit Extension | iPhone & iPad | `APPLICATION_EXTENSION_API_ONLY = YES`; shares `Models.swift`, `Formatters.swift`, and `SharedStore.swift` |
+
+### Frameworks
+`AppIntents`, `Charts`, `Darwin`, `Foundation`, `Network`, `Observation`, `Security`, `SwiftUI`, `UIKit`, `WidgetKit`.
+
+### Repository Structure
+
+```text
+NewNet-iOS/
+├── docs/
+│   └── screenshots/              # Light & Dark mode iPhone screenshots (4 tabs × 2 themes)
+├── NewNet/
+│   ├── App/
+│   │   ├── ContentView.swift     # Root tab navigation (4 tabs, sidebar-adaptable on iOS 18+)
+│   │   └── NewNetApp.swift       # App lifecycle, environment setup, newnet:// deep links
+│   ├── Assets.xcassets/          # AccentColor, AppIcon (Light/Dark/Tinted), AppIconArtwork
+│   ├── Core/
+│   │   ├── Formatters.swift      # Formatting helpers (shared with widget)
+│   │   ├── Models.swift          # Domain models, resolver list, themes (shared with widget)
+│   │   └── SubnetCalculator.swift
+│   ├── Resources/
+│   │   ├── Info.plist
+│   │   ├── NewNet.entitlements
+│   │   └── PrivacyInfo.xcprivacy
+│   ├── Services/
+│   │   ├── ConnectionInfoProvider.swift
+│   │   ├── DiagnosticClients.swift   # TCP/HTTPS Probe, TLS Inspector, HTTPS Probe, RDAP
+│   │   ├── DnsClient.swift           # RFC 8484 DoH benchmark, JSON lookup, hijack check
+│   │   ├── KeepAwakeManager.swift
+│   │   ├── LiveSpeedSampler.swift
+│   │   └── SpeedTestService.swift
+│   ├── Storage/
+│   │   └── SharedStore.swift     # App Group persistence (shared with widget)
+│   └── Views/
+│       ├── Theme.swift           # Layout tokens, color mapping, shared styling
+│       ├── DNS/
+│       │   └── DnsView.swift
+│       ├── Network/
+│       │   ├── ConnectionCardView.swift
+│       │   ├── NetworkView.swift
+│       │   └── ShareStorySheet.swift
+│       ├── Settings/
+│       │   └── SettingsView.swift
+│       └── Tools/
+│           └── ToolsView.swift
+├── NewNetWidgets/
+│   ├── Info.plist
+│   ├── NewNetWidgets.entitlements
+│   ├── NewNetWidgetsBundle.swift
+│   ├── PrivacyInfo.xcprivacy
+│   ├── SpeedTestWidget.swift
+│   └── WidgetIntents.swift       # RunSpeedTestIntent
+├── NewNet.xcodeproj/             # Checked-in Xcode project and shared scheme
+├── DESIGN_SPEC.md
+├── PRIVACY_POLICY.md
+├── project.yml                   # XcodeGen specification
+└── README.md
+```
+
+---
+
+## Requirements & Build Setup
+
+### Requirements
+- macOS with **Xcode 15.0+** (per [project.yml](project.yml))
+- **iOS 17.0+** Simulator or physical iPhone / iPad
+- **Swift 5.9** (`SWIFT_STRICT_CONCURRENCY = targeted`)
+
+### Option A: Open the Checked-In Xcode Project (Recommended)
+`NewNet.xcodeproj` is checked into the repository, so XcodeGen is not required to build and run.
+
+```bash
+git clone https://github.com/sfdcnaveen/NewNet-iOS.git
+cd NewNet-iOS
+open NewNet.xcodeproj
+```
+
+1. Select the **NewNet** target → **Signing & Capabilities** → select your **Team** (and update the bundle identifier if building under your own Apple Developer account).
+2. Repeat for the **NewNetWidgets** target.
+3. Ensure both targets share the same **App Group** identifier (default: `group.com.newnet.ios` in [NewNet/Resources/NewNet.entitlements](NewNet/Resources/NewNet.entitlements), [NewNetWidgets/NewNetWidgets.entitlements](NewNetWidgets/NewNetWidgets.entitlements), and [NewNet/Storage/SharedStore.swift](NewNet/Storage/SharedStore.swift)).
+4. Select a Simulator or device and press **Run** (`⌘R`).
+
+> **Note:** The checked-in `NewNet.xcodeproj` currently uses bundle identifiers `com.naveen.newnet` / `com.naveen.newnet.widgets` with a preconfigured `DEVELOPMENT_TEAM`. Replace them with your own signing team and bundle IDs when building on a physical device.
+
+### Option B: Regenerate with XcodeGen
+[project.yml](project.yml) defines clean template bundle identifiers (`com.newnet.ios` and `com.newnet.ios.widgets`) with an empty `DEVELOPMENT_TEAM`. Regenerating overwrites the checked-in `NewNet.xcodeproj`:
 
 ```bash
 brew install xcodegen
@@ -43,29 +225,24 @@ xcodegen generate
 open NewNet.xcodeproj
 ```
 
-Then in Xcode:
-1. Select the **NewNet** target → **Signing & Capabilities** → choose your **Team**.
-2. Do the same for the **NewNetWidgets** target.
-3. Verify both targets share the App Group `group.com.newnet.ios` (or change it in both `.entitlements` files and `SharedStore.appGroupID`).
-4. Build & run on your iPhone or Simulator.
+Then configure your **Team** and **App Group** in Xcode as described in Option A.
 
-## Option B: Drop Into an Empty Xcode Project
+### Tests & CI
+This repository does not currently include unit/UI test targets or GitHub Actions CI workflows.
 
-1. Open Xcode → **File → New → Project → iOS → App** (Interface: SwiftUI, Language: Swift, Name: `NewNet`, Bundle ID: `com.newnet.ios`).
-2. Delete the default `ContentView.swift` and `NewNetApp.swift`.
-3. Drag the folders from `NewNet/` (`App`, `Core`, `Storage`, `Services`, `Views`, `Resources`, `Assets.xcassets`) into the `NewNet` target.
-4. Set `NewNet/Resources/Info.plist` and `NewNet/Resources/NewNet.entitlements` in **Build Settings**.
-5. Optional widgets: **File → New → Target → Widget Extension** named `NewNetWidgets`, replace its Swift files and plist/entitlements/privacy manifest with `NewNetWidgets/`, and add `Models.swift`, `Formatters.swift`, and `SharedStore.swift` to the `NewNetWidgets` target membership.
+---
 
-## App Store Review Checklist
+## Contributing
 
-- [ ] Both `NewNet` and `NewNetWidgets` targets include `PrivacyInfo.xcprivacy` (`CA92.1` UserDefaults, `NSPrivacyTracking = false`, no collected data types).
-- [ ] In App Store Connect → **App Privacy**, select **Data Not Collected**.
-- [ ] Verify `Info.plist` does **not** contain `NSAllowsArbitraryLoads`, `NSLocationWhenInUseUsageDescription`, or `NSLocalNetworkUsageDescription`.
-- [ ] Provide the hosted URL to `PRIVACY_POLICY.md`.
-- [ ] Note on iOS **Keep Awake**: iOS only allows apps to disable the idle timer while in the foreground (`UIApplication.shared.isIdleTimerDisabled`).
-- [ ] Note on **Data Cycle**: iOS does not expose system-wide background byte counters to third-party apps; NewNet samples interface bytes while active in the foreground and provides a Manual Offset slider.
+Contributions, bug reports, and feature suggestions are welcome.
 
-## Platform Caveats
+1. Open an issue to describe the bug or discuss larger changes before starting work.
+2. Fork the repository and create a branch for your change.
+3. Make focused edits following the existing SwiftUI and service conventions.
+4. Build and verify in Xcode on iOS Simulator or device (and include screenshots for UI changes) before opening a pull request.
 
-This project was authored on Linux where Xcode/`swiftc` for iOS SDKs are not installed. All Swift files, plists, entitlements, privacy manifests, and JSON asset catalogs were statically verified. Run a final build in Xcode on macOS to verify signing and iOS Simulator/device execution.
+---
+
+## License
+
+No `LICENSE` file is currently included in this repository. All rights remain reserved by the author unless a license is explicitly added.
