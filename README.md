@@ -7,6 +7,7 @@ A native, privacy-first, **zero-permission** network diagnostics app for iPhone 
 ![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
 ![Zero Permissions](https://img.shields.io/badge/Permissions-Zero-34C759)
 ![No Telemetry](https://img.shields.io/badge/Telemetry-None-34C759)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
 
@@ -185,6 +186,7 @@ NewNet-iOS/
 │   └── WidgetIntents.swift       # RunSpeedTestIntent
 ├── NewNet.xcodeproj/             # Checked-in Xcode project and shared scheme
 ├── DESIGN_SPEC.md
+├── LICENSE
 ├── PRIVACY_POLICY.md
 ├── project.yml                   # XcodeGen specification
 └── README.md
@@ -213,10 +215,10 @@ open NewNet.xcodeproj
 3. Ensure both targets share the same **App Group** identifier (default: `group.com.newnet.ios` in [NewNet/Resources/NewNet.entitlements](NewNet/Resources/NewNet.entitlements), [NewNetWidgets/NewNetWidgets.entitlements](NewNetWidgets/NewNetWidgets.entitlements), and [NewNet/Storage/SharedStore.swift](NewNet/Storage/SharedStore.swift)).
 4. Select a Simulator or device and press **Run** (`⌘R`).
 
-> **Note:** The checked-in `NewNet.xcodeproj` currently uses bundle identifiers `com.naveen.newnet` / `com.naveen.newnet.widgets` with a preconfigured `DEVELOPMENT_TEAM`. Replace them with your own signing team and bundle IDs when building on a physical device.
+> **Note:** Both `NewNet.xcodeproj` and [project.yml](project.yml) use bundle identifiers `com.newnet.ios` / `com.newnet.ios.widgets` with an empty `DEVELOPMENT_TEAM`. Select your own Apple Developer **Team** in Xcode Signing & Capabilities (and change the bundle IDs if needed) when building on a physical device.
 
 ### Option B: Regenerate with XcodeGen
-[project.yml](project.yml) defines clean template bundle identifiers (`com.newnet.ios` and `com.newnet.ios.widgets`) with an empty `DEVELOPMENT_TEAM`. Regenerating overwrites the checked-in `NewNet.xcodeproj`:
+[project.yml](project.yml) matches the checked-in project's bundle identifiers (`com.newnet.ios` and `com.newnet.ios.widgets`) and empty `DEVELOPMENT_TEAM`. You can regenerate `NewNet.xcodeproj` with XcodeGen if desired:
 
 ```bash
 brew install xcodegen
@@ -245,4 +247,4 @@ Contributions, bug reports, and feature suggestions are welcome.
 
 ## License
 
-No `LICENSE` file is currently included in this repository. All rights remain reserved by the author unless a license is explicitly added.
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
